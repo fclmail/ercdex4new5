@@ -524,17 +524,27 @@ try { const saved = localStorage.getItem("transactionHistory"); if (!saved) retu
 document.getElementById('exportCSV').addEventListener('click', function () {
   try {
     // 🟢 Filter for current contract and today's transactions
-    let currentTransactions = (transactionHistory || []).filter(tx => {
-      const isSameContract = !window.activeContractAddress ||
-        (tx.contractAddress && tx.contractAddress.toLowerCase() === window.activeContractAddress.toLowerCase());
-      const isToday = tx.timestamp ? new Date(tx.timestamp).toDateString() === new Date().toDateString() : false;
-      return isSameContract && isToday;
-    });
+    // 🟢 Improved filter: include any transaction from this active session or today
+let currentTransactions = (transactionHistory || []).filter(tx => {
+  // Match active contract if known
+  const isSameContract = !window.activeContractAddress ||
+    (tx.contractAddress && tx.contractAddress.toLowerCase() === window.activeContractAddress.toLowerCase());
 
-    if (currentTransactions.length === 0) {
-      alert("No successful transactions from the current session or today to export.");
-      return;
-    }
+  // Accept if timestamp missing (session entry), or if date is today
+  const isRecent = !tx.timestamp || new Date(tx.timestamp).toDateString() === new Date().toDateString();
+
+  // Optional: if transaction has a profit field > 0 (successful only)
+  const isSuccessful = tx.actualProfit && parseFloat(tx.actualProfit) > 0;
+
+  return isSameContract && isRecent && isSuccessful;
+});
+
+if (!currentTransactions || currentTransactions.length === 0) {
+  console.warn("ExportCSV: No valid transactions found.", transactionHistory);
+  alert("No successful transactions found for this session.");
+  return;
+}
+
 
     const headers = ["Time","Session#","Symbol","Buy DEX","Sell DEX","Net Profit (USDC)","Transaction Hash"];
     const csvRows = [headers.join(",")];
