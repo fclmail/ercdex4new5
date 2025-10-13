@@ -523,13 +523,22 @@ try { const saved = localStorage.getItem("transactionHistory"); if (!saved) retu
 	/* 🟢 Add CSV Export Functionality (copied from html1) */
 document.getElementById('exportCSV').addEventListener('click', function () {
   try {
-    if (!transactionHistory || transactionHistory.length === 0) {
-      alert("No successful transactions to export.");
+    // 🟢 Filter for current contract and today's transactions
+    let currentTransactions = (transactionHistory || []).filter(tx => {
+      const isSameContract = !window.activeContractAddress ||
+        (tx.contractAddress && tx.contractAddress.toLowerCase() === window.activeContractAddress.toLowerCase());
+      const isToday = tx.timestamp ? new Date(tx.timestamp).toDateString() === new Date().toDateString() : false;
+      return isSameContract && isToday;
+    });
+
+    if (currentTransactions.length === 0) {
+      alert("No successful transactions from the current session or today to export.");
       return;
     }
+
     const headers = ["Time","Session#","Symbol","Buy DEX","Sell DEX","Net Profit (USDC)","Transaction Hash"];
     const csvRows = [headers.join(",")];
-    transactionHistory.forEach((tx, index) => {
+    currentTransactions.forEach((tx, index) => {
       const time = tx.timestamp ? new Date(tx.timestamp).toLocaleString() : "";
       const row = [
         `"${time}"`,
@@ -542,6 +551,7 @@ document.getElementById('exportCSV').addEventListener('click', function () {
       ];
       csvRows.push(row.join(","));
     });
+
     const csvContent = csvRows.join("\n");
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -560,6 +570,7 @@ document.getElementById('exportCSV').addEventListener('click', function () {
     alert("Export failed: " + e.message);
   }
 });
+
 /* 🟢 End of CSV Export Functionality */
 
 </script>
