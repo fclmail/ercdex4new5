@@ -520,6 +520,48 @@ function log(message) { const logDiv = document.getElementById("log"); logDiv.in
 function restoreTransactionHistory() {
 try { const saved = localStorage.getItem("transactionHistory"); if (!saved) return; transactionHistory = JSON.parse(saved); } catch(e){console.error(e);}
 }
+	/* 🟢 Add CSV Export Functionality (copied from html1) */
+document.getElementById('exportCSV').addEventListener('click', function () {
+  try {
+    if (!transactionHistory || transactionHistory.length === 0) {
+      alert("No successful transactions to export.");
+      return;
+    }
+    const headers = ["Time","Session#","Symbol","Buy DEX","Sell DEX","Net Profit (USDC)","Transaction Hash"];
+    const csvRows = [headers.join(",")];
+    transactionHistory.forEach((tx, index) => {
+      const time = tx.timestamp ? new Date(tx.timestamp).toLocaleString() : "";
+      const row = [
+        `"${time}"`,
+        index + 1,
+        `"${(tx.symbol || '').replace(/"/g, '""')}"`,
+        `"${(tx.buyDex || '').replace(/"/g, '""')}"`,
+        `"${(tx.sellDex || '').replace(/"/g, '""')}"`,
+        `"${(tx.actualProfit || '').replace(/"/g, '""')}"`,
+        `"${(tx.txHash || '').replace(/"/g, '""')}"`
+      ];
+      csvRows.push(row.join(","));
+    });
+    const csvContent = csvRows.join("\n");
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const filename = `arb_transactions_${new Date().toISOString().replace(/[:.]/g, '-')}.csv`;
+    a.setAttribute('download', filename);
+    document.body.appendChild(a);
+    try { a.click(); } catch (e) { window.open(url, '_blank'); }
+    setTimeout(() => {
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    }, 15000);
+  } catch (e) {
+    console.error("exportCSV error:", e);
+    alert("Export failed: " + e.message);
+  }
+});
+/* 🟢 End of CSV Export Functionality */
+
 </script>
 </body>
 </html>
